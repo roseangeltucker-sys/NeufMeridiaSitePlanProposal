@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neuf Méridia — Transport Network Dashboard</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --purple:    #4A1F7A;
+    --purple-l:  #EDE7F6;
+    --blue:      #185FA5;
+    --blue-l:    #D6E8F7;
+    --teal:      #0F6E56;
+    --teal-l:    #D6F0E6;
+    --green:     #3B6D11;
+    --green-l:   #E0EFD0;
+    --amber:     #854F0B;
+    --amber-l:   #FFF0D6;
+    --red:       #8B1A1A;
+    --red-l:     #FFEBEE;
+    --navy:      #0B1F3A;
+    --bg:        #F4F6FA;
+    --surface:   #FFFFFF;
+    --border:    rgba(0,0,0,0.08);
+    --text:      #1A1F2E;
+    --muted:     #6B7280;
+    --font:      'Space Grotesk', sans-serif;
+    --mono:      'DM Mono', monospace;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* ── TOP HEADER ─────────────────────────────────────────────── */
+  .site-header {
+    background: var(--navy);
+    padding: 0 2rem;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 56px;
+    border-bottom: 3px solid var(--purple);
+  }
+  .site-header .brand {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .logo-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--purple), var(--blue));
+    flex-shrink: 0;
+  }
+  .brand-name {
+    color: #fff; font-size: 15px; font-weight: 600; letter-spacing: -0.2px;
+  }
+  .brand-sub {
+    color: rgba(255,255,255,0.45); font-size: 12px; font-weight: 400;
+  }
+  .header-badge {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.7); font-size: 11px; font-weight: 500;
+    padding: 4px 10px; border-radius: 999px; letter-spacing: 0.04em;
+  }
+
+  /* ── TAB NAV ────────────────────────────────────────────────── */
+  .tabs {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex; padding: 0 2rem; gap: 4px; overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    padding: 14px 18px; font-size: 13px; font-weight: 500; cursor: pointer;
+    border: none; background: none; color: var(--muted);
+    border-bottom: 2px solid transparent; white-space: nowrap;
+    transition: color 0.15s, border-color 0.15s;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--purple); border-bottom-color: var(--purple); }
+  .tab-icon { font-size: 15px; }
+
+  /* ── MAIN LAYOUT ────────────────────────────────────────────── */
+  .main { padding: 1.5rem 2rem; max-width: 1400px; }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── METRIC GRID ────────────────────────────────────────────── */
+  .metric-grid { display: grid; gap: 12px; margin-bottom: 1.5rem; }
+  .mg-4 { grid-template-columns: repeat(4, 1fr); }
+  .mg-3 { grid-template-columns: repeat(3, 1fr); }
+  .mg-5 { grid-template-columns: repeat(5, 1fr); }
+
+  .metric-card {
+    background: var(--surface); border-radius: 12px;
+    border: 1px solid var(--border); padding: 1rem 1.25rem;
+    position: relative; overflow: hidden;
+  }
+  .metric-card::before {
+    content: ''; position: absolute; top: 0; left: 0;
+    width: 100%; height: 3px;
+  }
+  .mc-purple::before { background: var(--purple); }
+  .mc-blue::before   { background: var(--blue); }
+  .mc-teal::before   { background: var(--teal); }
+  .mc-green::before  { background: var(--green); }
+  .mc-amber::before  { background: var(--amber); }
+  .mc-red::before    { background: var(--red); }
+
+  .metric-label { font-size: 11px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 6px; }
+  .metric-value { font-size: 26px; font-weight: 700; line-height: 1; letter-spacing: -0.5px; }
+  .metric-unit  { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 3px; }
+  .metric-sub   { font-size: 11px; color: var(--muted); margin-top: 5px; line-height: 1.4; }
+  .metric-delta { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; margin-top: 5px; }
+  .delta-up   { background: var(--green-l); color: var(--green); }
+  .delta-down { background: var(--red-l); color: var(--red); }
+  .delta-ok   { background: var(--blue-l); color: var(--blue); }
+
+  /* ── TWO-COLUMN LAYOUT ──────────────────────────────────────── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 1.5rem; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 1.5rem; }
+
+  /* ── CARDS ──────────────────────────────────────────────────── */
+  .card {
+    background: var(--surface); border-radius: 12px;
+    border: 1px solid var(--border); padding: 1.25rem;
+  }
+  .card-title {
+    font-size: 13px; font-weight: 600; color: var(--text);
+    margin-bottom: 1rem; display: flex; align-items: center; gap: 8px;
+  }
+  .card-title-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  /* ── BAR CHART ──────────────────────────────────────────────── */
+  .bar-group { margin-bottom: 10px; }
+  .bar-meta { display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .bar-lbl { font-size: 12px; color: var(--muted); }
+  .bar-val { font-size: 12px; font-weight: 600; color: var(--text); font-family: var(--mono); }
+  .bar-track {
+    height: 8px; background: var(--bg); border-radius: 999px; overflow: hidden;
+  }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 1s ease; }
+
+  /* ── HORIZONTAL PROGRESS BARS ───────────────────────────────── */
+  .progress-row {
+    display: grid; grid-template-columns: 130px 1fr 60px;
+    align-items: center; gap: 10px; margin-bottom: 10px;
+  }
+  .progress-lbl { font-size: 12px; color: var(--text); font-weight: 500; }
+  .progress-track { height: 6px; background: var(--bg); border-radius: 999px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 999px; }
+  .progress-val { font-size: 12px; font-weight: 600; font-family: var(--mono); text-align: right; }
+
+  /* ── TIMELINE ───────────────────────────────────────────────── */
+  .timeline { position: relative; padding-left: 24px; }
+  .timeline::before { content:''; position:absolute; left:8px; top:4px; bottom:4px; width:2px; background: var(--border); border-radius:2px; }
+  .tl-item { position:relative; margin-bottom:18px; }
+  .tl-item::before {
+    content:''; position:absolute; left:-20px; top:3px;
+    width:10px; height:10px; border-radius:50%; border:2px solid var(--surface);
+    box-shadow: 0 0 0 2px var(--purple);
+    background: var(--purple);
+  }
+  .tl-phase { font-size:11px; font-weight:600; color:var(--purple); text-transform:uppercase; letter-spacing:0.07em; margin-bottom:3px; }
+  .tl-title { font-size:13px; font-weight:600; margin-bottom:4px; }
+  .tl-desc { font-size:12px; color:var(--muted); line-height:1.5; }
+
+  /* ── MAP PLACEHOLDER ────────────────────────────────────────── */
+  .map-area {
+    border-radius: 12px; overflow: hidden;
+    border: 1px solid var(--border); position: relative;
+    background: #1A2744;
+    min-height: 340px; display: flex; flex-direction: column;
+  }
+  .map-header {
+    background: rgba(255,255,255,0.07);
+    padding: 10px 16px; border-bottom: 1px solid rgba(255,255,255,0.08);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .map-title { color: #fff; font-size: 12px; font-weight: 600; }
+  .map-body { flex: 1; padding: 16px; position: relative; }
+  .map-svg { width: 100%; height: 100%; min-height: 280px; }
+
+  /* ── TABLE ──────────────────────────────────────────────────── */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .data-table th {
+    background: var(--navy); color: #fff;
+    padding: 8px 12px; text-align: left; font-weight: 600; font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .data-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:nth-child(even) td { background: var(--bg); }
+  .pill {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 600;
+  }
+  .pill-green { background: var(--green-l); color: var(--green); }
+  .pill-amber { background: var(--amber-l); color: var(--amber); }
+  .pill-blue  { background: var(--blue-l); color: var(--blue); }
+  .pill-purple { background: var(--purple-l); color: var(--purple); }
+  .pill-red { background: var(--red-l); color: var(--red); }
+
+  /* ── LEGEND ─────────────────────────────────────────────────── */
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .legend-line { width: 18px; height: 3px; border-radius: 2px; flex-shrink: 0; }
+  .legend-dash { width: 18px; height: 3px; border-radius: 2px; flex-shrink: 0;
+    background-image: repeating-linear-gradient(90deg, currentColor 0, currentColor 4px, transparent 4px, transparent 8px); }
+
+  /* ── CHART SVG ──────────────────────────────────────────────── */
+  .chart-wrap { padding: 8px 0; }
+  .chart-area { width: 100%; height: 180px; }
+
+  /* ── SECTION HEADER ─────────────────────────────────────────── */
+  .section-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+  .section-head h2 { font-size: 14px; font-weight: 600; }
+  .section-badge {
+    font-size: 11px; font-weight: 500; color: var(--muted);
+    padding: 3px 10px; background: var(--bg); border-radius: 999px;
+    border: 1px solid var(--border);
+  }
+
+  /* ── RESPONSIVENESS ─────────────────────────────────────────── */
+  @media (max-width: 900px) {
+    .mg-4, .mg-5 { grid-template-columns: repeat(2, 1fr); }
+    .two-col, .three-col { grid-template-columns: 1fr; }
+    .main { padding: 1rem; }
+    .tabs { padding: 0 1rem; }
+    .site-header { padding: 0 1rem; }
+  }
+  @media (max-width: 480px) {
+    .mg-4, .mg-3, .mg-5 { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="site-header">
+  <div class="brand">
+    <div class="logo-dot"></div>
+    <div>
+      <div class="brand-name">Neuf Méridia Transport Dashboard</div>
+      <div class="brand-sub">Nice Écovallée · France 2030 Demonstrator · 64 ha Eco-District</div>
+    </div>
+  </div>
+  <div class="header-badge">Live Model · March 2026</div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="showPanel('overview')"><span class="tab-icon">🗺</span>Overview</button>
+  <button class="tab" onclick="showPanel('cablecar')"><span class="tab-icon">🚡</span>Cable Car</button>
+  <button class="tab" onclick="showPanel('ev')"><span class="tab-icon">⚡</span>EV Fleet</button>
+  <button class="tab" onclick="showPanel('transit')"><span class="tab-icon">🚊</span>Tram & Bus</button>
+  <button class="tab" onclick="showPanel('traffic')"><span class="tab-icon">📊</span>Traffic Model</button>
+  <button class="tab" onclick="showPanel('pollution')"><span class="tab-icon">🌿</span>Pollution</button>
+  <button class="tab" onclick="showPanel('tunnel')"><span class="tab-icon">🚇</span>Tunnel Network</button>
+</div>
+
+<div class="main">
+
+<!-- ═══════════════════════════════════════════════════ OVERVIEW ═════ -->
+<div class="panel active" id="panel-overview">
+
+  <div class="metric-grid mg-5" style="margin-bottom:1.25rem;">
+    <div class="metric-card mc-purple">
+      <div class="metric-label">Total Population</div>
+      <div class="metric-value">21,000<span class="metric-unit">/day</span></div>
+      <div class="metric-sub">12k residents · 6k workers · 3k visitors</div>
+    </div>
+    <div class="metric-card mc-blue">
+      <div class="metric-label">Cable Car Pax</div>
+      <div class="metric-value">10,400<span class="metric-unit">/day</span></div>
+      <div class="metric-sub">Lines A + B combined at full operation</div>
+      <div class="metric-delta delta-up">↑ Avg wait: 15 sec</div>
+    </div>
+    <div class="metric-card mc-teal">
+      <div class="metric-label">Tram Extension</div>
+      <div class="metric-value">24,500<span class="metric-unit">/day</span></div>
+      <div class="metric-sub">T3 spur · 1.8 km · 3 new stops</div>
+      <div class="metric-delta delta-ok">Line 3 + Méridia spur</div>
+    </div>
+    <div class="metric-card mc-green">
+      <div class="metric-label">EV Charging Points</div>
+      <div class="metric-value">320 <span class="metric-unit">Phase 1</span></div>
+      <div class="metric-sub">→ 1,140 by 2030 · V2G pilot: 200 units</div>
+      <div class="metric-delta delta-up">↑ 1,100 by 2035</div>
+    </div>
+    <div class="metric-card mc-amber">
+      <div class="metric-label">Modal Share Target</div>
+      <div class="metric-value">70<span class="metric-unit">% 2030</span></div>
+      <div class="metric-sub">Public + active transport</div>
+      <div class="metric-delta delta-ok">Currently 32% Nice avg</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <!-- network map -->
+    <div class="map-area">
+      <div class="map-header">
+        <span class="map-title">🗺 Multi-Modal Network Schematic — 64 ha District</span>
+        <span style="color:rgba(255,255,255,0.4);font-size:11px;">Based on QGIS transport layer</span>
+      </div>
+      <div class="map-body">
+        <svg class="map-svg" viewBox="0 0 520 290" xmlns="http://www.w3.org/2000/svg">
+          <!-- Background zones -->
+          <rect x="0" y="0" width="520" height="290" fill="#1A2744" rx="0"/>
+          <!-- Parc agricole -->
+          <rect x="10" y="8" width="150" height="60" fill="#1E3A2A" rx="4" opacity="0.7"/>
+          <text x="85" y="42" fill="#4CAF50" font-size="9" text-anchor="middle" font-family="monospace">PARC AGRICOLE</text>
+          <!-- Grand Parc (20ha) -->
+          <rect x="170" y="100" width="180" height="110" fill="#1E3A2A" rx="4" opacity="0.6"/>
+          <text x="260" y="158" fill="#66BB6A" font-size="9" text-anchor="middle" font-family="monospace">GRAND PARC 20ha</text>
+          <!-- Plaine des Sports -->
+          <rect x="380" y="220" width="130" height="60" fill="#1A2E44" rx="4" opacity="0.7"/>
+          <text x="445" y="252" fill="#64B5F6" font-size="9" text-anchor="middle" font-family="monospace">PLAINE DES SPORTS</text>
+          <!-- Western residential zone -->
+          <rect x="10" y="80" width="140" height="150" fill="#1C2B40" rx="3" opacity="0.5"/>
+          <text x="80" y="160" fill="#90CAF9" font-size="8" text-anchor="middle" font-family="monospace">RÉSIDENTIEL</text>
+          <!-- Eastern commercial -->
+          <rect x="370" y="80" width="140" height="130" fill="#1C2B40" rx="3" opacity="0.5"/>
+          <text x="440" y="148" fill="#90CAF9" font-size="8" text-anchor="middle" font-family="monospace">COMMERCIAL</text>
+
+          <!-- A8 motorway -->
+          <line x1="0" y1="278" x2="520" y2="278" stroke="#555" stroke-width="5"/>
+          <text x="260" y="289" fill="#888" font-size="8" text-anchor="middle" font-family="monospace">A8 MOTORWAY</text>
+
+          <!-- TCP spine / main road east-west -->
+          <line x1="10" y1="195" x2="510" y2="195" stroke="#BBBBBB" stroke-width="1.5"/>
+
+          <!-- TRAM T3 EXTENSION (green dashed) -->
+          <line x1="10" y1="215" x2="510" y2="215" stroke="#4CAF50" stroke-width="2.5" stroke-dasharray="8,4"/>
+
+          <!-- CABLE CAR LINE A (purple solid) -->
+          <line x1="30" y1="130" x2="350" y2="130" stroke="#BA68C8" stroke-width="2" stroke-dasharray="12,3"/>
+          <!-- Line A gondolas -->
+          <rect x="44" y="124" width="16" height="12" fill="#9C27B0" rx="2" opacity="0.9"/>
+          <rect x="130" y="124" width="16" height="12" fill="#9C27B0" rx="2" opacity="0.9"/>
+          <rect x="215" y="124" width="16" height="12" fill="#9C27B0" rx="2" opacity="0.9"/>
+          <rect x="300" y="124" width="16" height="12" fill="#9C27B0" rx="2" opacity="0.9"/>
+
+          <!-- CABLE CAR LINE B (blue) -->
+          <line x1="260" y1="80" x2="260" y2="240" stroke="#42A5F5" stroke-width="2" stroke-dasharray="12,3"/>
+          <!-- Line B gondolas -->
+          <rect x="254" y="105" width="12" height="10" fill="#1565C0" rx="2" opacity="0.9"/>
+          <rect x="254" y="160" width="12" height="10" fill="#1565C0" rx="2" opacity="0.9"/>
+          <rect x="254" y="208" width="12" height="10" fill="#1565C0" rx="2" opacity="0.9"/>
+
+          <!-- PARKING NODES (purple boxes) -->
+          <rect x="18" y="187" width="22" height="16" fill="#6A1B9A" rx="2" opacity="0.9"/>
+          <text x="29" y="199" fill="#fff" font-size="7" text-anchor="middle" font-family="monospace">P1</text>
+          <rect x="100" y="187" width="22" height="16" fill="#6A1B9A" rx="2" opacity="0.9"/>
+          <text x="111" y="199" fill="#fff" font-size="7" text-anchor="middle" font-family="monospace">P2</text>
+          <rect x="245" y="187" width="22" height="16" fill="#6A1B9A" rx="2" opacity="0.9"/>
+          <text x="256" y="199" fill="#fff" font-size="7" text-anchor="middle" font-family="monospace">P3</text>
+          <rect x="370" y="187" width="22" height="16" fill="#6A1B9A" rx="2" opacity="0.9"/>
+          <text x="381" y="199" fill="#fff" font-size="7" text-anchor="middle" font-family="monospace">P4</text>
+          <rect x="455" y="187" width="22" height="16" fill="#6A1B9A" rx="2" opacity="0.9"/>
+          <text x="466" y="199" fill="#fff" font-size="7" text-anchor="middle" font-family="monospace">P5</text>
+          <rect x="245" y="225" width="22" height="16" fill="#6A1B9A" rx="2" opacity="0.9"/>
+          <text x="256" y="237" fill="#fff" font-size="7" text-anchor="middle" font-family="monospace">P6</text>
+
+          <!-- TRAM STOPS -->
+          <circle cx="30" cy="215" r="6" fill="#4CAF50" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="175" cy="215" r="6" fill="#4CAF50" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="340" cy="215" r="6" fill="#4CAF50" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="500" cy="215" r="5" fill="#66BB6A" stroke="#fff" stroke-width="1"/>
+
+          <!-- CABLE CAR STATIONS (line A) -->
+          <circle cx="30" cy="130" r="7" fill="#9C27B0" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="175" cy="130" r="7" fill="#9C27B0" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="350" cy="130" r="7" fill="#9C27B0" stroke="#fff" stroke-width="1.5"/>
+
+          <!-- CABLE CAR STATIONS (line B) -->
+          <circle cx="260" cy="83" r="6" fill="#1565C0" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="260" cy="160" r="6" fill="#1565C0" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="260" cy="238" r="6" fill="#1565C0" stroke="#fff" stroke-width="1.5"/>
+
+          <!-- UNDERGROUND TUNNEL (dashed grey) -->
+          <line x1="10" y1="248" x2="380" y2="248" stroke="#FFA726" stroke-width="2" stroke-dasharray="5,5" opacity="0.7"/>
+
+          <!-- STATION LABELS -->
+          <text x="30" y="120" fill="#CE93D8" font-size="7.5" text-anchor="middle" font-family="monospace">W.Gate</text>
+          <text x="175" y="120" fill="#CE93D8" font-size="7.5" text-anchor="middle" font-family="monospace">Univ.Hub</text>
+          <text x="350" y="120" fill="#CE93D8" font-size="7.5" text-anchor="middle" font-family="monospace">Tech</text>
+          <text x="30" y="227" fill="#A5D6A7" font-size="7.5" text-anchor="middle" font-family="monospace">T3-W</text>
+          <text x="175" y="227" fill="#A5D6A7" font-size="7.5" text-anchor="middle" font-family="monospace">Parc</text>
+          <text x="340" y="227" fill="#A5D6A7" font-size="7.5" text-anchor="middle" font-family="monospace">T3-E</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- modal share -->
+    <div class="card">
+      <div class="card-title"><div class="card-title-dot" style="background:var(--purple)"></div>Modal Share Progression</div>
+      <div id="modal-year-select" style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+        <button class="pill pill-purple" onclick="setYear(2025)" id="yr-2025">2025</button>
+        <button class="pill" style="background:var(--bg);color:var(--muted);border:1px solid var(--border)" onclick="setYear(2027)" id="yr-2027">2027</button>
+        <button class="pill" style="background:var(--bg);color:var(--muted);border:1px solid var(--border)" onclick="setYear(2030)" id="yr-2030">2030</button>
+        <button class="pill" style="background:var(--bg);color:var(--muted);border:1px solid var(--border)" onclick="setYear(2035)" id="yr-2035">2035</button>
+      </div>
+      <div id="modal-bars"></div>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#888"></div>Private car (ICE)</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Tram</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div>Bus</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--purple)"></div>Cable car</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--teal)"></div>Cycling/Walking</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI table -->
+  <div class="card">
+    <div class="card-title"><div class="card-title-dot" style="background:var(--navy)"></div>Key Performance Indicators — Transport Network</div>
+    <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead><tr><th>KPI</th><th>2024 Baseline</th><th>Phase 1 (2027)</th><th>Phase 3 (2030)</th><th>Target (2035)</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>Public/active modal share</td><td>32%</td><td>48%</td><td>70%</td><td>82%</td><td><span class="pill pill-amber">On track</span></td></tr>
+        <tr><td>Cable car daily ridership</td><td>0</td><td>3,200</td><td>10,400</td><td>10,400+</td><td><span class="pill pill-blue">Planned</span></td></tr>
+        <tr><td>Avg door-to-tram journey</td><td>—</td><td>14 min</td><td>11.4 min</td><td>9 min</td><td><span class="pill pill-green">Design target</span></td></tr>
+        <tr><td>EV share of district fleet</td><td>14%</td><td>22%</td><td>50%</td><td>75%</td><td><span class="pill pill-green">Trending</span></td></tr>
+        <tr><td>NO₂ annual mean (μg/m³)</td><td>28</td><td>21</td><td>14</td><td>10 (WHO)</td><td><span class="pill pill-amber">Progress</span></td></tr>
+        <tr><td>CO₂ transport kg/resident/yr</td><td>1,840</td><td>1,340</td><td>820</td><td>420</td><td><span class="pill pill-green">Trending</span></td></tr>
+        <tr><td>Cycling modal share</td><td>5%</td><td>10%</td><td>20%</td><td>28%</td><td><span class="pill pill-blue">On track</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════ CABLE CAR ═════ -->
+<div class="panel" id="panel-cablecar">
+  <div class="metric-grid mg-4" style="margin-bottom:1.25rem;">
+    <div class="metric-card mc-purple">
+      <div class="metric-label">Total Gondolas</div>
+      <div class="metric-value">57 <span class="metric-unit">fleet</span></div>
+      <div class="metric-sub">28 Line A + 24 Line B + 5 reserve</div>
+    </div>
+    <div class="metric-card mc-purple">
+      <div class="metric-label">Peak Wait Time</div>
+      <div class="metric-value">~15 <span class="metric-unit">seconds</span></div>
+      <div class="metric-sub">30s headway = 15s avg wait (Paris C1 benchmark)</div>
+    </div>
+    <div class="metric-card mc-blue">
+      <div class="metric-label">Daily Capacity</div>
+      <div class="metric-value">10,400 <span class="metric-unit">pax</span></div>
+      <div class="metric-sub">Lines A+B · 5,600 + 4,800/day</div>
+    </div>
+    <div class="metric-card mc-blue">
+      <div class="metric-label">Capital Cost Est.</div>
+      <div class="metric-value">€68–81 <span class="metric-unit">M</span></div>
+      <div class="metric-sub">Both lines · Based on Paris C1 €29M/km</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title"><div class="card-title-dot" style="background:var(--purple)"></div>Paris Câble C1 vs. Méridia Comparison</div>
+      <table class="data-table">
+        <thead><tr><th>Parameter</th><th>Paris C1</th><th>Line A</th><th>Line B</th></tr></thead>
+        <tbody>
+          <tr><td>Length</td><td>4.5 km</td><td>1.2 km</td><td>0.9 km</td></tr>
+          <tr><td>Gondolas</td><td>105</td><td>28</td><td>24</td></tr>
+          <tr><td>Capacity/person</td><td>10</td><td>10</td><td>10</td></tr>
+          <tr><td>Peak headway</td><td>22 sec</td><td>30 sec</td><td>35 sec</td></tr>
+          <tr><td>Avg wait (peak)</td><td>11 sec</td><td>15 sec</td><td>17.5 sec</td></tr>
+          <tr><td>Daily throughput</td><td>11,000</td><td>5,600</td><td>4,800</td></tr>
+          <tr><td>Journey time</td><td>18 min</td><td>7 min</td><td>5.5 min</td></tr>
+          <tr><td>Opening date</td><td>Dec 2025</td><td>2028 target</td><td>2030 target</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="card-title-dot" style="background:var(--purple)"></div>Hourly Capacity vs. Demand (Line A)</div>
+      <div class="chart-wrap">
+        <svg class="chart-area" viewBox="0 0 400 160" xmlns="http://www.w3.org/2000/svg">
+          <!-- grid -->
+          <line x1="50" y1="10" x2="50" y2="140" stroke="#EEE" stroke-width="1"/>
+          <line x1="50" y1="140" x2="390" y2="140" stroke="#EEE" stroke-width="1"/>
+          <!-- demand bars (blue) + capacity line (purple dashed) -->
+          <!-- hours 6-21 = 16 hours, bar width = 20 -->
+          <!-- demand values (pax/hr approx): 400,600,900,1050,750,600,500,450,480,520,800,1050,900,700,400,200 -->
+          <!-- capacity = 1120 pax/hr -->
+          <line x1="50" y1="21" x2="390" y2="21" stroke="#9C27B0" stroke-width="1.5" stroke-dasharray="5,3"/>
+          <text x="393" y="24" fill="#9C27B0" font-size="8" font-family="monospace">CAP 1,120</text>
+
+          <!-- bars -->
+          <rect x="54" y="93" width="18" height="47" fill="#185FA5" opacity="0.75" rx="2"/>
+          <rect x="75" y="73" width="18" height="67" fill="#185FA5" opacity="0.75" rx="2"/>
+          <rect x="96" y="40" width="18" height="100" fill="#185FA5" opacity="0.75" rx="2"/>
+          <rect x="117" y="28" width="18" height="112" fill="#9C27B0" opacity="0.8" rx="2"/>
+          <rect x="138" y="55" width="18" height="85" fill="#185FA5" opacity="0.75" rx="2"/>
+          <rect x="159" y="73" width="18" height="67" fill="#185FA5" opacity="0.75" rx="2"/>
+          <rect x="180" y="83" width="18" height="57" fill="#185FA5" opacity="0.75" rx="2"/>
+          <rect x="201" y="88" width="18" height="52" fill="#185FA5" opacity="0.75" rx="2"/>
+          <rect x="222" y="85" width="18" height="55" fill="#185FA5" opacity="0.75" rx="2"/>
+          <rect x="243" y="80" width="18" height="60" fill="#185FA5" opacity="0.75" rx="2"/>
+          <rect x="264" y="57" width="18" height="83" fill="#185FA5" opacity="0.75" rx="2"/>
+          <rect x="285" y="28" width="18" height="112" fill="#9C27B0" opacity="0.8" rx="2"/>
+          <rect x="306" y="40" width="18" height="100" fill="#185FA5" opacity="0.75" rx="2"/>
+          <rect x="327" y="63" width="18" height="77" fill="#185FA5" opacity="0.75" rx="2"/>
+          <rect x="348" y="93" width="18" height="47" fill="#185FA5" opacity="0.75" rx="2"/>
+          <rect x="369" y="118" width="18" height="22" fill="#185FA5" opacity="0.75" rx="2"/>
+          <!-- x-axis labels -->
+          <text x="54" y="153" fill="#888" font-size="7" font-family="monospace">6</text>
+          <text x="96" y="153" fill="#888" font-size="7" font-family="monospace">8</text>
+          <text x="138" y="153" fill="#888" font-size="7" font-family="monospace">10</text>
+          <text x="180" y="153" fill="#888" font-size="7" font-family="monospace">12</text>
+          <text x="222" y="153" fill="#888" font-size="7" font-family="monospace">14</text>
+          <text x="264" y="153" fill="#888" font-size="7" font-family="monospace">16</text>
+          <text x="306" y="153" fill="#888" font-size="7" font-family="monospace">18</text>
+          <text x="348" y="153" fill="#888" font-size="7" font-family="monospace">20</text>
+          <text x="220" y="160" fill="#888" font-size="8" text-anchor="middle" font-family="monospace">Hour of day</text>
+          <!-- y-axis -->
+          <text x="44" y="24" fill="#888" font-size="7" text-anchor="end" font-family="monospace">1,120</text>
+          <text x="44" y="60" fill="#888" font-size="7" text-anchor="end" font-family="monospace">800</text>
+          <text x="44" y="95" fill="#888" font-size="7" text-anchor="end" font-family="monospace">400</text>
+          <!-- peak labels -->
+          <text x="126" y="24" fill="#9C27B0" font-size="7.5" text-anchor="middle" font-family="monospace">AM peak</text>
+          <text x="294" y="24" fill="#9C27B0" font-size="7.5" text-anchor="middle" font-family="monospace">PM peak</text>
+        </svg>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div>Pax demand/hr</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--purple)"></div>At/near capacity</div>
+        <div class="legend-line" style="background:var(--purple)"></div><span style="font-size:11px;color:var(--muted);">System capacity 1,120/hr</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ EV PANEL ═════ -->
+<div class="panel" id="panel-ev">
+  <div class="metric-grid mg-4" style="margin-bottom:1.25rem;">
+    <div class="metric-card mc-blue">
+      <div class="metric-label">District EV Fleet 2026</div>
+      <div class="metric-value">820 <span class="metric-unit">vehicles</span></div>
+      <div class="metric-sub">Phase 1 estimate · 22% share</div>
+    </div>
+    <div class="metric-card mc-green">
+      <div class="metric-label">Charging Points P1</div>
+      <div class="metric-value">320</div>
+      <div class="metric-sub">Residential 120 · Commercial 80 · Public 60 · P+R 40 · Logistics 20</div>
+    </div>
+    <div class="metric-card mc-teal">
+      <div class="metric-label">France EV Market Share</div>
+      <div class="metric-value">17.4<span class="metric-unit">% (2025)</span></div>
+      <div class="metric-sub">↑ from 13.6% in 2024 · target 60% by 2030</div>
+    </div>
+    <div class="metric-card mc-amber">
+      <div class="metric-label">Smart Grid EV Peak Load</div>
+      <div class="metric-value">1.4 <span class="metric-unit">MW</span></div>
+      <div class="metric-sub">Phase 1 · 20% simultaneous charge factor</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title"><div class="card-title-dot" style="background:var(--blue)"></div>EV Fleet Growth Projection 2024–2035</div>
+      <svg viewBox="0 0 380 180" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;">
+        <defs><linearGradient id="evgrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#185FA5" stop-opacity="0.4"/><stop offset="1" stop-color="#185FA5" stop-opacity="0"/></linearGradient></defs>
+        <!-- grid lines -->
+        <line x1="40" y1="10" x2="40" y2="155" stroke="#EEE" stroke-width="1"/>
+        <line x1="40" y1="155" x2="370" y2="155" stroke="#EEE" stroke-width="1"/>
+        <line x1="40" y1="100" x2="370" y2="100" stroke="#EEE" stroke-width="0.5" stroke-dasharray="3,3"/>
+        <line x1="40" y1="55" x2="370" y2="55" stroke="#EEE" stroke-width="0.5" stroke-dasharray="3,3"/>
+        <!-- area under curve -->
+        <!-- points: 2024→x52, 2026→x104, 2028→x156, 2030→x208, 2032→x260, 2035→x370 -->
+        <!-- values: 480→y140, 820→y120, 1380→y90, 2100→y55, 2600→y35, 3200→y15 -->
+        <polygon points="52,140 104,120 156,90 208,55 260,35 370,15 370,155 52,155" fill="url(#evgrad)"/>
+        <polyline points="52,140 104,120 156,90 208,55 260,35 370,15" fill="none" stroke="#185FA5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- data points -->
+        <circle cx="52" cy="140" r="4" fill="#185FA5" stroke="#fff" stroke-width="2"/>
+        <circle cx="104" cy="120" r="4" fill="#185FA5" stroke="#fff" stroke-width="2"/>
+        <circle cx="156" cy="90" r="4" fill="#185FA5" stroke="#fff" stroke-width="2"/>
+        <circle cx="208" cy="55" r="4" fill="#185FA5" stroke="#fff" stroke-width="2"/>
+        <circle cx="260" cy="35" r="4" fill="#185FA5" stroke="#fff" stroke-width="2"/>
+        <circle cx="370" cy="15" r="4" fill="#185FA5" stroke="#fff" stroke-width="2"/>
+        <!-- labels -->
+        <text x="52" y="135" fill="#185FA5" font-size="8" text-anchor="middle" font-family="monospace">480</text>
+        <text x="104" y="115" fill="#185FA5" font-size="8" text-anchor="middle" font-family="monospace">820</text>
+        <text x="156" y="85" fill="#185FA5" font-size="8" text-anchor="middle" font-family="monospace">1,380</text>
+        <text x="208" y="50" fill="#185FA5" font-size="8" text-anchor="middle" font-family="monospace">2,100</text>
+        <text x="260" y="30" fill="#185FA5" font-size="8" text-anchor="middle" font-family="monospace">2,600</text>
+        <text x="370" y="11" fill="#185FA5" font-size="8" text-anchor="middle" font-family="monospace">3,200</text>
+        <!-- x-axis -->
+        <text x="52" y="168" fill="#888" font-size="8" text-anchor="middle" font-family="monospace">2024</text>
+        <text x="104" y="168" fill="#888" font-size="8" text-anchor="middle" font-family="monospace">2026</text>
+        <text x="156" y="168" fill="#888" font-size="8" text-anchor="middle" font-family="monospace">2028</text>
+        <text x="208" y="168" fill="#888" font-size="8" text-anchor="middle" font-family="monospace">2030</text>
+        <text x="260" y="168" fill="#888" font-size="8" text-anchor="middle" font-family="monospace">2032</text>
+        <text x="370" y="168" fill="#888" font-size="8" text-anchor="middle" font-family="monospace">2035</text>
+        <!-- y-axis -->
+        <text x="35" y="143" fill="#888" font-size="8" text-anchor="end" font-family="monospace">500</text>
+        <text x="35" y="103" fill="#888" font-size="8" text-anchor="end" font-family="monospace">1.5k</text>
+        <text x="35" y="58" fill="#888" font-size="8" text-anchor="end" font-family="monospace">2.5k</text>
+        <text x="35" y="18" fill="#888" font-size="8" text-anchor="end" font-family="monospace">3.5k</text>
+      </svg>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="card-title-dot" style="background:var(--green)"></div>Charging Point Distribution</div>
+      <div id="ev-charge-bars"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ TRAM & BUS ════════ -->
+<div class="panel" id="panel-transit">
+  <div class="metric-grid mg-4" style="margin-bottom:1.25rem;">
+    <div class="metric-card mc-green">
+      <div class="metric-label">Tram Spur Length</div>
+      <div class="metric-value">1.8 <span class="metric-unit">km</span></div>
+      <div class="metric-sub">T3 extension · 3 new stops · 2 extra Citadis trams</div>
+    </div>
+    <div class="metric-card mc-green">
+      <div class="metric-label">T3 Daily Ridership Add</div>
+      <div class="metric-value">24,500 <span class="metric-unit">/day</span></div>
+      <div class="metric-sub">At Phase 3 capacity · 8,500+9,800+6,200</div>
+    </div>
+    <div class="metric-card mc-teal">
+      <div class="metric-label">Bus Routes</div>
+      <div class="metric-value">4 <span class="metric-unit">dedicated</span></div>
+      <div class="metric-sub">M1 circular · M2 centre · M3 airport · M4 Grand Arénas</div>
+    </div>
+    <div class="metric-card mc-teal">
+      <div class="metric-label">Bus Fleet Technology</div>
+      <div class="metric-value">100<span class="metric-unit">% ZE</span></div>
+      <div class="metric-sub">Battery electric + H₂ fuel cell — no diesel</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title"><div class="card-title-dot" style="background:var(--green)"></div>Bus Route Details</div>
+    <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead><tr><th>Route</th><th>Description</th><th>Frequency</th><th>Fleet</th><th>Technology</th><th>Phase</th></tr></thead>
+      <tbody>
+        <tr><td><b>M1 — Méridia Circular</b></td><td>Internal district loop · all 6 cable car stations + park</td><td>6 min peak</td><td>6 buses</td><td><span class="pill pill-green">Battery EV 22m</span></td><td><span class="pill pill-blue">2027</span></td></tr>
+        <tr><td><b>M2 — → Centre-Nice</b></td><td>Express to Jean Médecin + Gare SNCF</td><td>8 min peak</td><td>8 buses</td><td><span class="pill pill-green">Battery EV 18m</span></td><td><span class="pill pill-blue">2027</span></td></tr>
+        <tr><td><b>M3 — → Airport</b></td><td>Airport T1/T2 via A8 express lane</td><td>15 min</td><td>4 buses</td><td><span class="pill pill-purple">H₂ Fuel Cell 18m</span></td><td><span class="pill pill-amber">2030</span></td></tr>
+        <tr><td><b>M4 — → Grand Arénas</b></td><td>Business district express (peak only)</td><td>10 min peak</td><td>4 buses</td><td><span class="pill pill-green">Battery EV 12m</span></td><td><span class="pill pill-blue">2027</span></td></tr>
+        <tr><td><b>Passing routes ×6</b></td><td>Existing Lignes d'Azur extended to 2 district stops</td><td>10–20 min</td><td>Existing fleet</td><td><span class="pill pill-amber">ZE upgrade 2026</span></td><td><span class="pill pill-green">2026</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ TRAFFIC ═══════════ -->
+<div class="panel" id="panel-traffic">
+  <div class="metric-grid mg-4" style="margin-bottom:1.25rem;">
+    <div class="metric-card mc-amber">
+      <div class="metric-label">Cours Robini Peak</div>
+      <div class="metric-value">2,050 <span class="metric-unit">PCU/hr</span></div>
+      <div class="metric-sub">Evening peak · LOS C — acceptable</div>
+    </div>
+    <div class="metric-card mc-amber">
+      <div class="metric-label">Total P+R Spaces</div>
+      <div class="metric-value">1,710</div>
+      <div class="metric-sub">6 nodes · 427 EV charging points</div>
+    </div>
+    <div class="metric-card mc-blue">
+      <div class="metric-label">Internal Ring Road</div>
+      <div class="metric-value">780 <span class="metric-unit">PCU/hr</span></div>
+      <div class="metric-sub">Evening peak · LOS A — low volume</div>
+    </div>
+    <div class="metric-card mc-green">
+      <div class="metric-label">AnyLogic Simulation</div>
+      <div class="metric-value">15,000 <span class="metric-unit">agents</span></div>
+      <div class="metric-sub">200 Monte Carlo runs · 1.4× capacity stress tested</div>
+    </div>
+  </div>
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title"><div class="card-title-dot" style="background:var(--amber)"></div>Traffic Volume by Link (Daily PCU)</div>
+      <div id="traffic-bars"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="card-title-dot" style="background:var(--amber)"></div>Parking Node Summary</div>
+      <table class="data-table">
+        <thead><tr><th>Node</th><th>Spaces</th><th>EV Points</th><th>Primary Mode</th></tr></thead>
+        <tbody>
+          <tr><td>West Gate P+R</td><td>320</td><td>80</td><td><span class="pill pill-purple">Cable car + Bus</span></td></tr>
+          <tr><td>University P+R</td><td>180</td><td>45</td><td><span class="pill pill-green">Cable car + Tram</span></td></tr>
+          <tr><td>Grand Parc South</td><td>120</td><td>30</td><td><span class="pill pill-purple">Cable car</span></td></tr>
+          <tr><td>Tech / R&D East</td><td>380</td><td>95</td><td><span class="pill pill-purple">Cable car + Bus</span></td></tr>
+          <tr><td>Sports Hub South</td><td>560</td><td>140</td><td><span class="pill pill-green">Tram + Bus M3</span></td></tr>
+          <tr><td>North Campus</td><td>150</td><td>37</td><td><span class="pill pill-blue">Bus M2 + cycles</span></td></tr>
+          <tr><td><b>Total</b></td><td><b>1,710</b></td><td><b>427</b></td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ POLLUTION ═════════ -->
+<div class="panel" id="panel-pollution">
+  <div class="metric-grid mg-4" style="margin-bottom:1.25rem;">
+    <div class="metric-card mc-green">
+      <div class="metric-label">NO₂ Target 2030</div>
+      <div class="metric-value">14 <span class="metric-unit">μg/m³</span></div>
+      <div class="metric-sub">Down from 28 · EU limit: 40 · WHO: 10</div>
+      <div class="metric-delta delta-up">↓ 50% reduction</div>
+    </div>
+    <div class="metric-card mc-green">
+      <div class="metric-label">PM₂.₅ Target 2030</div>
+      <div class="metric-value">7 <span class="metric-unit">μg/m³</span></div>
+      <div class="metric-sub">Down from 12 · EU limit: 25 · WHO: 5</div>
+      <div class="metric-delta delta-up">↓ 42% reduction</div>
+    </div>
+    <div class="metric-card mc-blue">
+      <div class="metric-label">CO₂ per Resident</div>
+      <div class="metric-value">820 <span class="metric-unit">kg/yr</span></div>
+      <div class="metric-sub">Target 2030 · Down from 1,840 kg/yr</div>
+      <div class="metric-delta delta-up">↓ 55% reduction</div>
+    </div>
+    <div class="metric-card mc-teal">
+      <div class="metric-label">Noise >55dB 2030</div>
+      <div class="metric-value">22<span class="metric-unit">%</span></div>
+      <div class="metric-sub">Down from 62% of residents · Target <15%</div>
+      <div class="metric-delta delta-up">↓ 64% reduction</div>
+    </div>
+  </div>
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title"><div class="card-title-dot" style="background:var(--green)"></div>Pollution Reduction Pathway</div>
+      <div id="pollution-bars"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="card-title-dot" style="background:var(--teal)"></div>Emission Factors by Mode</div>
+      <table class="data-table">
+        <thead><tr><th>Mode</th><th>NOₓ g/km</th><th>CO₂ g/km</th><th>Noise dB</th></tr></thead>
+        <tbody>
+          <tr><td>ICE private car</td><td>0.048</td><td>160</td><td>68</td></tr>
+          <tr><td><span class="pill pill-blue">Battery EV</span></td><td>0</td><td>0</td><td>58</td></tr>
+          <tr><td>Diesel bus</td><td>0.74</td><td>850</td><td>74</td></tr>
+          <tr><td><span class="pill pill-green">Electric bus</span></td><td>0</td><td>0</td><td>62</td></tr>
+          <tr><td><span class="pill pill-purple">H₂ bus</span></td><td>0</td><td>0</td><td>60</td></tr>
+          <tr><td><span class="pill pill-green">Tram</span></td><td>0</td><td>0</td><td>58</td></tr>
+          <tr><td><span class="pill pill-purple">Cable car</span></td><td>0</td><td>0</td><td>42</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ TUNNEL ════════════ -->
+<div class="panel" id="panel-tunnel">
+  <div class="metric-grid mg-4" style="margin-bottom:1.25rem;">
+    <div class="metric-card mc-purple" style="--card-accent:var(--navy);">
+      <div class="metric-label">Total Tunnel Length</div>
+      <div class="metric-value">2,400 <span class="metric-unit">m</span></div>
+      <div class="metric-sub">Logistics spine + cycle highway + branches</div>
+    </div>
+    <div class="metric-card mc-blue">
+      <div class="metric-label">Logistics Tunnel</div>
+      <div class="metric-value">1,400 <span class="metric-unit">m</span></div>
+      <div class="metric-sub">6.5m clear · -4.5m to -6.0m depth · EV LGV only</div>
+    </div>
+    <div class="metric-card mc-teal">
+      <div class="metric-label">Cycle Superhighway</div>
+      <div class="metric-value">800 <span class="metric-unit">m</span></div>
+      <div class="metric-sub">4.0m wide · bidirectional · 200 lux LED</div>
+    </div>
+    <div class="metric-card mc-green">
+      <div class="metric-label">Logistics Trips/Day</div>
+      <div class="metric-value">980 <span class="metric-unit">2030</span></div>
+      <div class="metric-sub">Zero surface delivery vehicles in residential core</div>
+    </div>
+  </div>
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title"><div class="card-title-dot" style="background:var(--navy)"></div>Tunnel Segments</div>
+      <table class="data-table">
+        <thead><tr><th>Segment</th><th>Length</th><th>Width</th><th>Depth</th><th>Function</th></tr></thead>
+        <tbody>
+          <tr><td>W-E Logistics Spine</td><td>~1,400 m</td><td>6.5 m</td><td>-4.5 to -6.0 m</td><td><span class="pill pill-amber">Service vehicles</span></td></tr>
+          <tr><td>N-S Cycle Highway</td><td>~800 m</td><td>4.0 m</td><td>Trench/covered</td><td><span class="pill pill-green">Cycles + e-scooter</span></td></tr>
+          <tr><td>Building branches (×8)</td><td>~200 m</td><td>3.0 m</td><td>-3.0 m</td><td><span class="pill pill-blue">Basement logistics</span></td></tr>
+          <tr><td>Utility gallery</td><td>2,400 m</td><td>2.4 m</td><td>Integrated</td><td><span class="pill pill-purple">Pipes/cables/data</span></td></tr>
+          <tr><td>Emergency passages</td><td>Every 300 m</td><td>2.0 m</td><td>-4.0 m</td><td><span class="pill pill-red">Evacuation/fire</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="card-title-dot" style="background:var(--amber)"></div>Implementation Timeline</div>
+      <div class="timeline">
+        <div class="tl-item">
+          <div class="tl-phase">Phase 1 · 2025–2027</div>
+          <div class="tl-title">Western section earthworks (~600 m)</div>
+          <div class="tl-desc">File IOTA declaration · DDT 06 · Var aquifer hydrogeological survey</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-phase">Phase 2 · 2027–2029</div>
+          <div class="tl-title">Full logistics spine (1,400 m) + all building branches</div>
+          <div class="tl-desc">PNEU waste terminal commissioned · EV delivery fleet operational</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-phase">Phase 3 · 2029–2031</div>
+          <div class="tl-title">N-S cycle superhighway (800 m) + utility gallery complete</div>
+          <div class="tl-desc">Zero surface delivery vehicles in residential core achieved</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<script>
+// ── Tab navigation ─────────────────────────────────────────────────────
+function showPanel(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+// ── Modal share data ───────────────────────────────────────────────────
+const modalData = {
+  2025: [{lbl:'Private car',val:52,col:'#888'},{lbl:'Tram',val:18,col:'#3B6D11'},{lbl:'Bus',val:17,col:'#0F6E56'},{lbl:'Cable car',val:0,col:'#4A1F7A'},{lbl:'Cycling/Walking',val:13,col:'#185FA5'}],
+  2027: [{lbl:'Private car',val:38,col:'#888'},{lbl:'Tram',val:22,col:'#3B6D11'},{lbl:'Bus',val:19,col:'#0F6E56'},{lbl:'Cable car',val:5,col:'#4A1F7A'},{lbl:'Cycling/Walking',val:16,col:'#185FA5'}],
+  2030: [{lbl:'Private car',val:27,col:'#888'},{lbl:'Tram',val:25,col:'#3B6D11'},{lbl:'Bus',val:18,col:'#0F6E56'},{lbl:'Cable car',val:10,col:'#4A1F7A'},{lbl:'Cycling/Walking',val:20,col:'#185FA5'}],
+  2035: [{lbl:'Private car',val:18,col:'#888'},{lbl:'Tram',val:26,col:'#3B6D11'},{lbl:'Bus',val:16,col:'#0F6E56'},{lbl:'Cable car',val:12,col:'#4A1F7A'},{lbl:'Cycling/Walking',val:28,col:'#185FA5'}],
+};
+
+function setYear(yr) {
+  document.querySelectorAll('#modal-year-select .pill').forEach(b => {
+    b.className = 'pill'; b.style.background = 'var(--bg)'; b.style.color = 'var(--muted)'; b.style.border = '1px solid var(--border)';
+  });
+  const btn = document.getElementById('yr-'+yr);
+  btn.className = 'pill pill-purple'; btn.style = '';
+  renderModalBars(yr);
+}
+
+function renderModalBars(yr) {
+  const container = document.getElementById('modal-bars');
+  container.innerHTML = modalData[yr].map(d => `
+    <div class="bar-group">
+      <div class="bar-meta"><span class="bar-lbl">${d.lbl}</span><span class="bar-val">${d.val}%</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${d.val}%;background:${d.col};"></div></div>
+    </div>`).join('');
+}
+renderModalBars(2025);
+
+// ── EV charging bars ───────────────────────────────────────────────────
+const evCharge = [
+  {lbl:'Residential basements', p1:120, p3:480, col:'#185FA5'},
+  {lbl:'Commercial / office',   p1:80,  p3:280, col:'#0F6E56'},
+  {lbl:'Public plazas/streets', p1:60,  p3:220, col:'#3B6D11'},
+  {lbl:'Park-and-ride hubs',    p1:40,  p3:100, col:'#854F0B'},
+  {lbl:'Logistics/service',     p1:20,  p3:60,  col:'#8B1A1A'},
+];
+const ecContainer = document.getElementById('ev-charge-bars');
+if (ecContainer) {
+  ecContainer.innerHTML = evCharge.map(d => `
+    <div class="bar-group">
+      <div class="bar-meta"><span class="bar-lbl">${d.lbl}</span><span class="bar-val">${d.p1} → ${d.p3}</span></div>
+      <div class="bar-track" style="position:relative;height:12px;">
+        <div class="bar-fill" style="position:absolute;width:${d.p3/480*100}%;height:12px;background:${d.col};opacity:0.25;"></div>
+        <div class="bar-fill" style="position:absolute;width:${d.p1/480*100}%;height:12px;background:${d.col};"></div>
+      </div>
+    </div>`).join('');
+}
+
+// ── Traffic bars ───────────────────────────────────────────────────────
+const trafficData = [
+  {lbl:'Cours Robini',         val:22400, max:25000, col:'#854F0B'},
+  {lbl:'Ave Simone Weil',      val:16200, max:25000, col:'#854F0B'},
+  {lbl:'Internal ring road',   val:8400,  max:25000, col:'#3B6D11'},
+  {lbl:'P+R exit points',      val:13600, max:25000, col:'#185FA5'},
+  {lbl:'Underground logistics',val:980,   max:25000, col:'#4A1F7A'},
+];
+const tcContainer = document.getElementById('traffic-bars');
+if (tcContainer) {
+  tcContainer.innerHTML = trafficData.map(d => `
+    <div class="bar-group">
+      <div class="bar-meta"><span class="bar-lbl">${d.lbl}</span><span class="bar-val">${d.val.toLocaleString()} PCU/day</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${d.val/d.max*100}%;background:${d.col};"></div></div>
+    </div>`).join('');
+}
+
+// ── Pollution bars ─────────────────────────────────────────────────────
+const pollData = [
+  {lbl:'NO₂ (μg/m³)', vals:[28,21,14,10], limit:40, col:'#3B6D11'},
+  {lbl:'PM₂.₅ (μg/m³)', vals:[12,9,7,5], limit:25, col:'#0F6E56'},
+  {lbl:'CO₂ kg/res./yr ÷10', vals:[184,134,82,42], limit:200, col:'#185FA5'},
+  {lbl:'Noise >55dB %', vals:[62,38,22,15], limit:100, col:'#854F0B'},
+];
+const pcContainer = document.getElementById('pollution-bars');
+if (pcContainer) {
+  pcContainer.innerHTML = `
+    <div style="display:flex;gap:8px;margin-bottom:12px;font-size:11px;color:var(--muted);">
+      <span>■ 2024</span><span style="opacity:0.7">■ 2027</span><span style="opacity:0.5">■ 2030</span><span style="opacity:0.3">■ 2035</span>
+    </div>` + pollData.map(d => `
+    <div style="margin-bottom:14px;">
+      <div class="bar-meta"><span class="bar-lbl">${d.lbl}</span><span class="bar-val" style="font-size:10px;">${d.vals.join(' → ')}</span></div>
+      ${d.vals.map((v,i) => `<div class="bar-track" style="height:7px;margin-bottom:2px;"><div class="bar-fill" style="width:${v/d.limit*100}%;background:${d.col};opacity:${1-i*0.18};"></div></div>`).join('')}
+    </div>`).join('');
+}
+</script>
+</body>
+</html>
